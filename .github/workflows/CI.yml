@@ -15,6 +15,7 @@ jobs:
       busybox: ${{ steps.filter.outputs.busybox }}
       cert_manager: ${{ steps.filter.outputs.cert_manager }}
       certimate: ${{ steps.filter.outputs.certimate }}
+      gobackup: ${{ steps.filter.outputs.gobackup }}
       node_exporter: ${{ steps.filter.outputs.node_exporter }}
       ossutil: ${{ steps.filter.outputs.ossutil }}
       php: ${{ steps.filter.outputs.php }}
@@ -38,6 +39,8 @@ jobs:
             cert_manager:
               - '.github/workflows/CI.yml'
             certimate:
+              - '.github/workflows/CI.yml'
+            gobackup:
               - '.github/workflows/CI.yml'
             node_exporter:
               - 'node-exporter/**'
@@ -222,3 +225,24 @@ jobs:
           docker buildx imagetools create \
             -t registry.cn-beijing.aliyuncs.com/baijunyao/certimate:${{ matrix.version }} \
             certimate/certimate:${{ matrix.version }}
+
+  gobackup:
+    needs: changes
+    if: needs.changes.outputs.all == 'true' || needs.changes.outputs.gobackup == 'true'
+    strategy:
+      matrix:
+        version: [ "v3.1.1" ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/docker-build-setup
+        with:
+          dockerhub-username: baijunyao
+          dockerhub-password: ${{ secrets.DOCKER_HUB_PASSWORD }}
+          aliyun-username: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_USERNAME }}
+          aliyun-password: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_PASSWORD }}
+      - name: gobackup-${{ matrix.version }}
+        run: |
+          docker buildx imagetools create \
+            -t registry.cn-beijing.aliyuncs.com/baijunyao/gobackup:${{ matrix.version }} \
+            huacnlee/gobackup:${{ matrix.version }}
