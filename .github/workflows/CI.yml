@@ -12,11 +12,9 @@ jobs:
     outputs:
       all: ${{ steps.filter.outputs.all }}
       alpine: ${{ steps.filter.outputs.alpine }}
-      busybox: ${{ steps.filter.outputs.busybox }}
       cert_manager: ${{ steps.filter.outputs.cert_manager }}
       certimate: ${{ steps.filter.outputs.certimate }}
       gobackup: ${{ steps.filter.outputs.gobackup }}
-      node_exporter: ${{ steps.filter.outputs.node_exporter }}
       ossutil: ${{ steps.filter.outputs.ossutil }}
       php: ${{ steps.filter.outputs.php }}
       pnpm: ${{ steps.filter.outputs.pnpm }}
@@ -35,8 +33,6 @@ jobs:
               - '.github/actions/**'
             alpine:
               - 'alpine/**'
-            busybox:
-              - 'busybox/**'
             cert_manager:
               - '.github/workflows/CI.yml'
             certimate:
@@ -44,8 +40,6 @@ jobs:
             gobackup:
               - 'gobackup/**'
               - '.github/workflows/CI.yml'
-            node_exporter:
-              - 'node-exporter/**'
             ossutil:
               - 'ossutil/**'
             php:
@@ -75,21 +69,6 @@ jobs:
           .github/scripts/build-and-push.sh ubuntu/Dockerfile ubuntu
           baijunyao/ubuntu:${{ matrix.version }}
           --build-arg UBUNTU_VERSION=${{ matrix.version }}
-
-  busybox:
-    name: BusyBox
-    needs: changes
-    if: needs.changes.outputs.all == 'true' || needs.changes.outputs.busybox == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/docker-build-setup
-        with:
-          dockerhub-username: baijunyao
-          dockerhub-password: ${{ secrets.DOCKER_HUB_PASSWORD }}
-          aliyun-username: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_USERNAME }}
-          aliyun-password: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_PASSWORD }}
-      - run: .github/scripts/build-and-push.sh busybox/Dockerfile busybox baijunyao/busybox:1.32 --build-arg BUSYBOX_VERSION=1.32
 
   alpine:
     needs: changes
@@ -172,21 +151,6 @@ jobs:
           aliyun-username: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_USERNAME }}
           aliyun-password: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_PASSWORD }}
       - run: .github/scripts/build-and-push.sh ossutil/Dockerfile ossutil baijunyao/ossutil:${{ matrix.version }} --build-arg OSSUTIL_VERSION=${{ matrix.version }} --build-arg ALPINE_VERSION=${{ matrix.alpine_version }}
-
-  node_exporter:
-    name: Node exporter
-    needs: changes
-    if: needs.changes.outputs.all == 'true' || needs.changes.outputs.node_exporter == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/docker-build-setup
-        with:
-          dockerhub-username: baijunyao
-          dockerhub-password: ${{ secrets.DOCKER_HUB_PASSWORD }}
-          aliyun-username: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_USERNAME }}
-          aliyun-password: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_PASSWORD }}
-      - run: .github/scripts/build-and-push.sh node-exporter/Dockerfile node-exporter baijunyao/node-exporter:v1.1.2 --build-arg NODE_EXPORTER_VERSION=1.1.2
 
   pnpm:
     needs: changes
@@ -274,11 +238,6 @@ jobs:
           dockerhub-password: ${{ secrets.DOCKER_HUB_PASSWORD }}
           aliyun-username: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_USERNAME }}
           aliyun-password: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_PASSWORD }}
-      - name: Mirror upstream GoBackup
-        run: |
-          docker buildx imagetools create \
-            -t registry.cn-beijing.aliyuncs.com/baijunyao/gobackup:${{ matrix.version }} \
-            huacnlee/gobackup:${{ matrix.version }}
       - name: Publish GoBackup with MySQL client
         run: >-
           .github/scripts/build-and-push.sh gobackup/Dockerfile gobackup
