@@ -11,11 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       all: ${{ steps.filter.outputs.all }}
-      alpine: ${{ steps.filter.outputs.alpine }}
       cert_manager: ${{ steps.filter.outputs.cert_manager }}
       certimate: ${{ steps.filter.outputs.certimate }}
       gobackup: ${{ steps.filter.outputs.gobackup }}
-      ossutil: ${{ steps.filter.outputs.ossutil }}
       php: ${{ steps.filter.outputs.php }}
       pnpm: ${{ steps.filter.outputs.pnpm }}
       ubuntu: ${{ steps.filter.outputs.ubuntu }}
@@ -31,8 +29,6 @@ jobs:
               - '.github/workflows/CI.yml'
               - '.github/scripts/**'
               - '.github/actions/**'
-            alpine:
-              - 'alpine/**'
             cert_manager:
               - '.github/workflows/CI.yml'
             certimate:
@@ -40,8 +36,6 @@ jobs:
             gobackup:
               - 'gobackup/**'
               - '.github/workflows/CI.yml'
-            ossutil:
-              - 'ossutil/**'
             php:
               - 'php/**'
             pnpm:
@@ -69,23 +63,6 @@ jobs:
           .github/scripts/build-and-push.sh ubuntu/Dockerfile ubuntu
           baijunyao/ubuntu:${{ matrix.version }}
           --build-arg UBUNTU_VERSION=${{ matrix.version }}
-
-  alpine:
-    needs: changes
-    if: needs.changes.outputs.all == 'true' || needs.changes.outputs.alpine == 'true'
-    strategy:
-      matrix:
-        version: [ "3.23" ]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/docker-build-setup
-        with:
-          dockerhub-username: baijunyao
-          dockerhub-password: ${{ secrets.DOCKER_HUB_PASSWORD }}
-          aliyun-username: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_USERNAME }}
-          aliyun-password: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_PASSWORD }}
-      - run: .github/scripts/build-and-push.sh alpine/Dockerfile alpine baijunyao/alpine:${{ matrix.version }} --build-arg ALPINE_VERSION=${{ matrix.version }}
 
   php:
     needs: changes
@@ -125,32 +102,6 @@ jobs:
           aliyun-username: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_USERNAME }}
           aliyun-password: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_PASSWORD }}
       - run: .github/scripts/build-and-push.sh php/Dockerfile php baijunyao/php:${{ matrix.version }}-${{ matrix.mod }}-${{ matrix.target }}-xlswriter --build-arg PHP_MAJOR_VERSION=${{ matrix.version }} --build-arg PHP_MOD=${{ matrix.mod }} --build-arg INSTALL_XLSWRITER=true --target ${{ matrix.target }}
-
-  ossutil:
-    needs: [changes, alpine]
-    if: >
-      always() &&
-      needs.alpine.result != 'failure' &&
-      needs.alpine.result != 'cancelled' &&
-      (
-        needs.changes.outputs.all == 'true' ||
-        needs.changes.outputs.alpine == 'true' ||
-        needs.changes.outputs.ossutil == 'true'
-      )
-    strategy:
-      matrix:
-        version: [ "1.7.0", "2.3.0" ]
-        alpine_version: [ "3.23" ]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ./.github/actions/docker-build-setup
-        with:
-          dockerhub-username: baijunyao
-          dockerhub-password: ${{ secrets.DOCKER_HUB_PASSWORD }}
-          aliyun-username: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_USERNAME }}
-          aliyun-password: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_PASSWORD }}
-      - run: .github/scripts/build-and-push.sh ossutil/Dockerfile ossutil baijunyao/ossutil:${{ matrix.version }} --build-arg OSSUTIL_VERSION=${{ matrix.version }} --build-arg ALPINE_VERSION=${{ matrix.alpine_version }}
 
   pnpm:
     needs: changes

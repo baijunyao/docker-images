@@ -37,31 +37,6 @@ Pull PHP CLI image, e.g.
 docker pull baijunyao/php:8.2-cli-production
 ```
 
-## Alpine 3.23
-DockerHub: https://hub.docker.com/r/baijunyao/alpine
-
-Feature
-- Install ca-certificates and tzdata
-- Set default timezone to Asia/Shanghai
-
-Pull image
-```bash
-docker pull baijunyao/alpine:3.23
-```
-
-## OSSUtil 1.7.0、2.3.0
-DockerHub: https://hub.docker.com/r/baijunyao/ossutil
-
-Feature
-- Based on baijunyao/alpine
-- Install Alibaba Cloud OSS command line tool
-
-Pull image
-```bash
-docker pull baijunyao/ossutil:1.7.0
-docker pull baijunyao/ossutil:2.3.0
-```
-
 ## pnpm 10
 Base image: Node.js 24 (Alpine)
 DockerHub: https://hub.docker.com/r/baijunyao/pnpm
