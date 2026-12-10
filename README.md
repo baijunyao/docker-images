@@ -73,3 +73,22 @@ Pull image
 ```bash
 docker pull baijunyao/pnpm:10
 ```
+
+## Ubuntu 24.04
+DockerHub: https://hub.docker.com/r/baijunyao/ubuntu
+
+Feature
+- Install ca-certificates and tzdata
+- Set both TZ and the system timezone to Asia/Shanghai
+
+Pull image
+```bash
+docker pull baijunyao/ubuntu:24.04
+```
+
+## GoBackup v3.1.1 with MySQL 8.0 client
+
+Pull image
+```bash
+docker pull baijunyao/gobackup:v3.1.1-mysql8.0
+```

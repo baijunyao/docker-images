@@ -20,6 +20,7 @@ jobs:
       ossutil: ${{ steps.filter.outputs.ossutil }}
       php: ${{ steps.filter.outputs.php }}
       pnpm: ${{ steps.filter.outputs.pnpm }}
+      ubuntu: ${{ steps.filter.outputs.ubuntu }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,6 +42,7 @@ jobs:
             certimate:
               - '.github/workflows/CI.yml'
             gobackup:
+              - 'gobackup/**'
               - '.github/workflows/CI.yml'
             node_exporter:
               - 'node-exporter/**'
@@ -50,6 +52,29 @@ jobs:
               - 'php/**'
             pnpm:
               - 'pnpm/**'
+            ubuntu:
+              - 'ubuntu/**'
+
+  ubuntu:
+    needs: changes
+    if: needs.changes.outputs.all == 'true' || needs.changes.outputs.ubuntu == 'true'
+    strategy:
+      matrix:
+        version: [ "24.04" ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/docker-build-setup
+        with:
+          dockerhub-username: baijunyao
+          dockerhub-password: ${{ secrets.DOCKER_HUB_PASSWORD }}
+          aliyun-username: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_USERNAME }}
+          aliyun-password: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_PASSWORD }}
+      - name: Publish Ubuntu base image
+        run: >-
+          .github/scripts/build-and-push.sh ubuntu/Dockerfile ubuntu
+          baijunyao/ubuntu:${{ matrix.version }}
+          --build-arg UBUNTU_VERSION=${{ matrix.version }}
 
   busybox:
     name: BusyBox
@@ -227,8 +252,16 @@ jobs:
             certimate/certimate:${{ matrix.version }}
 
   gobackup:
-    needs: changes
-    if: needs.changes.outputs.all == 'true' || needs.changes.outputs.gobackup == 'true'
+    needs: [changes, ubuntu]
+    if: >-
+      always() &&
+      needs.ubuntu.result != 'failure' &&
+      needs.ubuntu.result != 'cancelled' &&
+      (
+        needs.changes.outputs.all == 'true' ||
+        needs.changes.outputs.ubuntu == 'true' ||
+        needs.changes.outputs.gobackup == 'true'
+      )
     strategy:
       matrix:
         version: [ "v3.1.1" ]
@@ -241,8 +274,13 @@ jobs:
           dockerhub-password: ${{ secrets.DOCKER_HUB_PASSWORD }}
           aliyun-username: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_USERNAME }}
           aliyun-password: ${{ secrets.ALIYUN_CONTAINER_REGISTRY_PASSWORD }}
-      - name: gobackup-${{ matrix.version }}
+      - name: Mirror upstream GoBackup
         run: |
           docker buildx imagetools create \
             -t registry.cn-beijing.aliyuncs.com/baijunyao/gobackup:${{ matrix.version }} \
             huacnlee/gobackup:${{ matrix.version }}
+      - name: Publish GoBackup with MySQL client
+        run: >-
+          .github/scripts/build-and-push.sh gobackup/Dockerfile gobackup
+          baijunyao/gobackup:${{ matrix.version }}-mysql8.0
+          --build-arg GOBACKUP_VERSION=${{ matrix.version }}
